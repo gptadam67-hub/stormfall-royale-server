@@ -3227,6 +3227,7 @@ class StormfallApp {
       onEvent: (evt, data) => this._handleServerEvent(evt, data),
     });
     this.network.connect(this.profile);
+    this._connectPhotonPresence();
 
     this._bindButtons();
     this.ui.updateMenuHeader();
@@ -3237,6 +3238,58 @@ class StormfallApp {
 
     this.lastFrame = performance.now();
     requestAnimationFrame((t) => this._loop(t));
+  }
+
+  async _connectPhotonPresence() {
+    // First migration slice: real-time player presence and movement use Photon.
+    // Matchmaking and gameplay actions remain on the legacy event path until
+    // their authoritative Photon equivalents are implemented.
+    try {
+      const { StormfallPhotonNetwork } = await import('./src/photon-game-network.js');
+      this.photonNetwork = new StormfallPhotonNetwork({
+        appId: '18ded44d-f782-478f-a4d8-77581916706a',
+        onStatus: (online, message) => {
+          if (!online) console.warn('[Stormfall Photon]', message);
+          else console.info('[Stormfall Photon]', message);
+        },
+        onPlayersChanged: (photonPlayers) => {
+          const players = photonPlayers.map((player) => {
+            const pos = player.position || { x: 0, y: 0, z: 0 };
+            return {
+              id: String(player.playerId || ''),
+              username: String(player.username || 'Stormfall Player'),
+              x: Number(pos.x) || 0,
+              y: Number(pos.y) || 0,
+              z: Number(pos.z) || 0,
+              yaw: Number(player.yaw) || 0,
+              hp: Number(player.health) || 100,
+              shield: 0,
+              kills: 0,
+              alive: player.phase !== 'eliminated',
+              activeItem: null,
+              phase: String(player.phase || 'lobby'),
+              anim: 'run',
+            };
+          }).filter((player) => player.id);
+
+          this.snapshotPlayers = players;
+          this.aliveCount = players.filter((player) => player.alive).length;
+          if (this.screen === 'match') this._syncRemotePlayers(players);
+        },
+      });
+
+      await this.photonNetwork.connect({
+        roomName: 'stormfall-main-prototype',
+        playerId: this.network.playerId,
+        username: this.profile.username,
+      });
+      this.selfId = String(this.photonNetwork.localPlayer?.playerId || this.network.playerId);
+      this.photonReady = true;
+      this._setConnStatus(true, 'Photon connected • prototype room');
+    } catch (error) {
+      console.error('[Stormfall Photon] Main game connection failed:', error);
+      this._setConnStatus(false, 'Photon unavailable — check connection');
+    }
   }
 
   _loadProfile() {
@@ -3937,6 +3990,14 @@ class StormfallApp {
         swimming,
         phase: this.selfPhase,
         emote: this.activeEmote,
+      });
+      this.photonNetwork?.updateLocalState({
+        x: this.selfPos.x,
+        y: this.selfPos.y,
+        z: this.selfPos.z,
+        yaw: this.input.yaw,
+        health: this.hp,
+        phase: this.alive ? this.selfPhase : 'eliminated',
       });
     }
   }
