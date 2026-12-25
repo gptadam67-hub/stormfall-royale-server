@@ -3230,7 +3230,7 @@ class StormfallApp {
       onEvent: (evt, data) => this._handleServerEvent(evt, data),
     });
     this.network.connect(this.profile);
-    this._connectPhotonPresence();
+    this.photonConnectPromise = this._connectPhotonPresence();
 
     this._bindButtons();
     this.ui.updateMenuHeader();
@@ -3426,29 +3426,56 @@ class StormfallApp {
     this.scene.add(this.selfRig.root);
   }
 
-  startMatchmaking() {
+  async startMatchmaking() {
     this.audio.unlock();
-    if (!this.network.connected) {
-      this.ui.toast('Connect to your multiplayer server in Settings first.');
-      this.ui.openDrawer('settings');
-      return;
-    }
     this.ui.closeDrawer();
-    this.screen = 'lobby';
-    document.getElementById('main-menu').classList.add('hidden');
-    document.getElementById('lobby-overlay').classList.remove('hidden');
-    document.getElementById('lobby-mode-pill').textContent =
-      `${this.profile.mode === 'zero_build' ? 'ZERO BUILD' : 'BATTLE ROYALE'} • ${this.profile.teamSize.toUpperCase()}`;
 
-    this.network.emit('find_match', {
-      ...this.profile,
-      playerId: this.network.playerId,
-      partyId: this.party?.id || null,
-    });
+    // All players join the same Photon Cloud room. No legacy server URL is used.
+    try {
+      if (!this.photonReady && this.photonConnectPromise) {
+        await this.photonConnectPromise;
+      }
+      if (!this.photonReady || !this.photonNetwork?.connected) {
+        this.ui.toast('Photon is not connected yet. Please wait and try again.');
+        return;
+      }
+
+      // Give each player a nearby but separate initial spawn position.
+      const playerKey = String(this.selfId || this.network.playerId || 'player');
+      let hash = 0;
+      for (let i = 0; i < playerKey.length; i++) hash = (hash * 31 + playerKey.charCodeAt(i)) >>> 0;
+      const angle = (hash % 6283) / 1000;
+      this.selfPos.set(Math.cos(angle) * 4, 12.2, Math.sin(angle) * 4);
+      this.selfPhase = 'grounded';
+      this.alive = true;
+      this.hp = 100;
+
+      this._enterMatchView();
+      this._syncRemotePlayers(this.snapshotPlayers || []);
+      this.photonNetwork.updateLocalState({
+        x: this.selfPos.x,
+        y: this.selfPos.y,
+        z: this.selfPos.z,
+        yaw: this.input.yaw,
+        health: this.hp,
+        phase: 'match',
+      });
+      this.ui.toast('Joined shared Photon room: stormfall-main-prototype');
+    } catch (error) {
+      console.error('[Stormfall] Could not join Photon room:', error);
+      this.ui.toast('Could not join the Photon room. Check your connection and retry.');
+    }
   }
 
   leaveMatch() {
-    this.network.emit('leave_match');
+    this.photonNetwork?.updateLocalState({
+      x: this.selfPos.x,
+      y: this.selfPos.y,
+      z: this.selfPos.z,
+      yaw: this.input.yaw,
+      health: this.hp,
+      phase: 'lobby',
+    });
     this.returnToMenu();
   }
 
