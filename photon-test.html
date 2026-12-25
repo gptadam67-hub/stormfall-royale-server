@@ -139,6 +139,19 @@
     </p>
   </main>
 
-  <script type="module" src="./src/photon-test.js"></script>
+  <script>
+    // Keep the page responsive and explain module-loading failures on mobile.
+    window.__stormfallPhotonModuleReady = false;
+    document.querySelector('#connect').addEventListener('click', () => {
+      window.setTimeout(() => {
+        if (!window.__stormfallPhotonModuleReady) {
+          const status = document.querySelector('#status');
+          status.textContent = 'The Photon test script did not load. Refresh this page. If it still fails, tell ChatGPT this exact message.';
+        }
+      }, 1200);
+    });
+  </script>
+  <script type="module" src="./src/photon-test.js"
+    onerror="document.querySelector('#status').textContent='Could not load the Photon test script. Refresh the page and try again.'"></script>
 </body>
 </html>
