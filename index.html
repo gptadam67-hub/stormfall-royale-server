@@ -1148,8 +1148,9 @@ body.force-mobile-ui .mobile-controls { display: block; }
   const queryUrl = params.get('server');
   const savedUrl = localStorage.getItem('stormfall_server_url');
 
-  // Use the explicitly configured multiplayer backend, not the static game's origin.
-  const DEFAULT_SERVER_URL = 'https://YOUR-RAILWAY-DOMAIN';
+  // Photon Cloud handles the new multiplayer connection. The legacy Socket.IO
+  // backend is optional until its remaining gameplay systems are migrated.
+  const DEFAULT_SERVER_URL = '';
 
   window.STORMFALL_CONFIG = {
     DEFAULT_SERVER_URL,
@@ -1432,6 +1433,13 @@ class NetworkClient {
     if (this.socket) {
       this.socket.disconnect();
       this.socket = null;
+    }
+    // Do not ask players for a Railway URL while the client is using Photon.
+    // Legacy Socket.IO gameplay events remain inactive until migrated.
+    if (!this.serverUrl) {
+      this.connected = false;
+      this.handlers.onStatus?.(false, 'Photon mode — legacy server not configured');
+      return;
     }
     if (typeof io === 'undefined') {
       this.handlers.onStatus?.(false, 'Socket.IO library unavailable');
@@ -2919,7 +2927,7 @@ class GameUI {
       title.textContent = 'SETTINGS';
       content.innerHTML = `
         <div class="settings-row">
-          <div><strong>Render Server URL</strong><div style="font-size:11px;color:var(--muted)">Production multiplayer backend URL</div></div>
+          <div><strong>Legacy Server URL (optional)</strong><div style="font-size:11px;color:var(--muted)">Not needed for Photon presence; legacy gameplay services are not migrated yet</div></div>
           <div style="display:flex;gap:8px"><input id="inp-server-url" type="text" value="${this.app.network.serverUrl}" /><button id="btn-save-server" class="btn-small-blue">Reconnect</button></div>
         </div>
         <div class="settings-row">
