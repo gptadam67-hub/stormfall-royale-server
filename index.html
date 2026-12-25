@@ -3868,7 +3868,10 @@ class StormfallApp {
         entry = { rig, targetPos: new THREE.Vector3(p.x, p.y, p.z), yaw: p.yaw, state: p, weaponId: null };
         this.remotePlayers.set(p.id, entry);
       }
-      entry.targetPos.set(p.x, p.y, p.z);
+      const nextPos = new THREE.Vector3(p.x, p.y, p.z);
+      const moved = entry.targetPos.distanceTo(nextPos) > 0.035;
+      p.anim = moved ? 'run' : 'idle';
+      entry.targetPos.copy(nextPos);
       entry.yaw = p.yaw;
       entry.state = p;
       entry.rig.root.visible = p.alive;
@@ -4086,6 +4089,19 @@ class StormfallApp {
       this.heroRig.root.rotation.y = Math.sin(now * 0.0005) * 0.35;
     } else if (this.screen === 'match') {
       this._updateSelfPhysics(dt);
+      // Replicate live movement continuously, not only when joining the room.
+      if (this.photonReady && this.photonNetwork?.connected && now - this.lastMoveSent >= 50) {
+        this.lastMoveSent = now;
+        this.photonNetwork.updateLocalState({
+          x: this.selfPos.x,
+          y: this.selfPos.y,
+          z: this.selfPos.z,
+          yaw: this.input.yaw,
+          health: this.hp,
+          phase: this.selfPhase || 'match',
+        });
+        this.photonNetwork.refreshPlayers();
+      }
       // Smooth interpolation for remote players
       for (const entry of this.remotePlayers.values()) {
         entry.rig.root.position.lerp(entry.targetPos, Math.min(1, dt * 12));
