@@ -1,6 +1,4 @@
-import {
-  Synced, createFusion, createRealtimeClient, vec2
-} from '@photonengine/fusion-web';
+import { StormfallPhotonNetwork } from './photon-game-network.js';
 
 const appIdInput = document.querySelector('#appId');
 const roomInput = document.querySelector('#room');
@@ -9,50 +7,53 @@ const disconnectButton = document.querySelector('#disconnect');
 const statusBox = document.querySelector('#status');
 const playerList = document.querySelector('#players');
 
-let realtime = null, fusion = null, session = null, players = null, localPlayer = null;
-let angle = 0;
-
-class StormfallTestPlayer extends Synced {
-  static typeName = 'stormfall-test-player-v1';
-  position = vec2();
-  username = 'Player';
-}
+let network = null;
+let animationFrame = 0;
+let startedAt = 0;
 
 function setStatus(message) { statusBox.textContent = message; }
 
-function renderPlayers() {
-  if (!players) return;
-  const entries = [...players.all()];
+function renderPlayers(players = []) {
   playerList.replaceChildren();
-  if (!entries.length) {
+  if (!players.length) {
     const li = document.createElement('li');
     li.textContent = 'No player objects yet.';
     playerList.append(li);
     return;
   }
-  for (const player of entries) {
+  for (const player of players) {
     const li = document.createElement('li');
     const p = player.position;
     li.textContent = (player.hasAuthority ? 'YOU' : 'PLAYER') +
       ' — ' + player.username + ' — x: ' + Number(p.x).toFixed(1) +
-      ', y: ' + Number(p.y).toFixed(1);
+      ', y: ' + Number(p.y).toFixed(1) + ', z: ' + Number(p.z).toFixed(1);
     playerList.append(li);
   }
 }
 
+function animatePlayer() {
+  if (!network?.connected) return;
+  const angle = ((performance.now() - startedAt) / 1000) * 0.7;
+  network.updateLocalState({
+    x: Math.cos(angle) * 8,
+    y: 0,
+    z: Math.sin(angle) * 8,
+    yaw: -angle,
+    phase: 'photon-test',
+  });
+  animationFrame = requestAnimationFrame(animatePlayer);
+}
+
 async function cleanup() {
-  try { if (realtime?.room) await realtime.leaveRoom(); } catch {}
-  try { if (session) await session.closed; } catch {}
-  try { fusion?.dispose(); } catch {}
-  try { await realtime?.disconnect(); } catch {}
-  try { realtime?.dispose(); } catch {}
-  realtime = fusion = session = players = localPlayer = null;
-  appIdInput.disabled = roomInput.disabled = false;
+  cancelAnimationFrame(animationFrame);
+  animationFrame = 0;
+  if (network) await network.disconnect();
+  network = null;
+  appIdInput.disabled = false;
+  roomInput.disabled = false;
+  connectButton.disabled = false;
   disconnectButton.disabled = true;
-  playerList.replaceChildren();
-  const li = document.createElement('li');
-  li.textContent = 'Not connected.';
-  playerList.append(li);
+  renderPlayers([]);
 }
 
 async function connect() {
@@ -62,33 +63,19 @@ async function connect() {
   connectButton.disabled = true;
   setStatus('Loading Photon Fusion Web…');
   try {
-    realtime = await createRealtimeClient({ appId, appVersion: '1.0' });
-    // Fusion must be created before joining the Realtime room.
-    fusion = await createFusion({ realtime });
-    players = fusion.spawner(StormfallTestPlayer);
-    players.on('spawn', ({ object }) => {
-      if (object.hasAuthority) {
-        localPlayer = object;
-        localPlayer.username = 'Stormfall Player';
-      }
-      renderPlayers();
+    network = new StormfallPhotonNetwork({
+      appId,
+      onStatus: (_online, message) => setStatus(message),
+      onPlayersChanged: renderPlayers,
     });
-    fusion.on('update', ({ deltaTime }) => {
-      if (localPlayer) {
-        angle += deltaTime;
-        localPlayer.position = { x: Math.cos(angle) * 8, y: Math.sin(angle) * 8 };
-      }
-      renderPlayers();
-    });
-    await realtime.connect();
-    await realtime.joinOrCreateRoom(roomName);
-    session = fusion.start();
-    localPlayer = players.spawn();
-    localPlayer.username = 'Stormfall Player';
-    appIdInput.disabled = roomInput.disabled = true;
+    await network.connect({ roomName, username: 'Stormfall Player' });
+    appIdInput.disabled = true;
+    roomInput.disabled = true;
     disconnectButton.disabled = false;
+    startedAt = performance.now();
+    animatePlayer();
     setStatus('CONNECTED to Photon Fusion 3\nRoom: ' + roomName +
-      '\nYour player ID: ' + session.localPlayerId +
+      '\nYour player ID: ' + network.session.localPlayerId +
       '\nOpen this page on a second device using the same App ID and room.');
   } catch (error) {
     const code = error?.code ? ' (' + error.code + ')' : '';
@@ -108,5 +95,6 @@ disconnectButton.addEventListener('click', async () => {
   setStatus('Disconnected.');
 });
 window.addEventListener('beforeunload', () => {
-  try { fusion?.dispose(); realtime?.dispose(); } catch {}
+  cancelAnimationFrame(animationFrame);
+  try { network?.disconnect(); } catch {}
 });
