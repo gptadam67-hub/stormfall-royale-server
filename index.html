@@ -1143,6 +1143,8 @@ body.force-mobile-ui .mobile-controls { display: block; }
 // The old Railway/Socket.IO backend is deliberately disabled by default.
 // Photon Cloud is the current multiplayer connection path.
 (function () {
+  // The main game is a classic inline script; wait for Vite's bundled Photon module.
+  window.__stormfallPhotonReady = new Promise((resolve) => { window.__resolveStormfallPhoton = resolve; });
   const DEFAULT_SERVER_URL = '';
 
   window.STORMFALL_CONFIG = {
@@ -3246,7 +3248,7 @@ class StormfallApp {
     // Matchmaking and gameplay actions remain on the legacy event path until
     // their authoritative Photon equivalents are implemented.
     try {
-      const { StormfallPhotonNetwork } = await import('./src/photon-game-network.js');
+      const { StormfallPhotonNetwork } = await window.__stormfallPhotonReady;
       this.photonNetwork = new StormfallPhotonNetwork({
         appId: '18ded44d-f782-478f-a4d8-77581916706a',
         onStatus: (online, message) => {
@@ -4134,5 +4136,6 @@ window.addEventListener('DOMContentLoaded', () => {
 })();
 </script>
 
+  <script type="module" src="./src/photon-main-bridge.js"></script>
 </body>
 </html>
