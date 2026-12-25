@@ -47,6 +47,12 @@ export class StormfallPhotonNetwork {
     return this.players ? [...this.players.all()] : [];
   }
 
+  // Synced properties change without spawn/despawn events; refresh the
+  // game-facing snapshot regularly so remote transforms stay current.
+  refreshPlayers() {
+    if (this.connected) this.onPlayersChanged(this.getPlayers());
+  }
+
   async connect({ roomName, playerId, username }) {
     if (this.connected) return this.session;
     if (!this.appId) throw new Error('Missing Photon Fusion App ID.');
