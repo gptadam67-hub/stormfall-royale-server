@@ -1139,21 +1139,15 @@ body.force-mobile-ui .mobile-controls { display: block; }
   <!-- Client Modules -->
   <script>
 // === config.js ===
-// Stormfall Royale — Production Client Configuration
-// Set DEFAULT_SERVER_URL to your deployed multiplayer server URL
-// (e.g. "https://stormfall-royale-server.onrender.com").
-// Players can also override it in Settings -> Server URL or via ?server=URL.
+// Stormfall Royale — Photon-first client configuration.
+// The old Railway/Socket.IO backend is deliberately disabled by default.
+// Photon Cloud is the current multiplayer connection path.
 (function () {
-  const params = new URLSearchParams(window.location.search);
-  const queryUrl = params.get('server');
-  // Ignore any old saved Railway URL from earlier versions of the game.
-  // A legacy server is used only when deliberately supplied in ?server=...
-  // Photon Cloud is the default connection path.
   const DEFAULT_SERVER_URL = '';
 
   window.STORMFALL_CONFIG = {
     DEFAULT_SERVER_URL,
-    SERVER_URL: (queryUrl || DEFAULT_SERVER_URL).replace(/\/+$/, ''),
+    SERVER_URL: DEFAULT_SERVER_URL,
     APP_VERSION: '1.0.0',
     GAME_TITLE: 'STORMFALL ROYALE',
     SEASON_LABEL: 'CHAPTER 1 • SEASON 4',
