@@ -1146,15 +1146,14 @@ body.force-mobile-ui .mobile-controls { display: block; }
 (function () {
   const params = new URLSearchParams(window.location.search);
   const queryUrl = params.get('server');
-  const savedUrl = localStorage.getItem('stormfall_server_url');
-
-  // Photon Cloud handles the new multiplayer connection. The legacy Socket.IO
-  // backend is optional until its remaining gameplay systems are migrated.
+  // Ignore any old saved Railway URL from earlier versions of the game.
+  // A legacy server is used only when deliberately supplied in ?server=...
+  // Photon Cloud is the default connection path.
   const DEFAULT_SERVER_URL = '';
 
   window.STORMFALL_CONFIG = {
     DEFAULT_SERVER_URL,
-    SERVER_URL: (queryUrl || savedUrl || DEFAULT_SERVER_URL).replace(/\/+$/, ''),
+    SERVER_URL: (queryUrl || DEFAULT_SERVER_URL).replace(/\/+$/, ''),
     APP_VERSION: '1.0.0',
     GAME_TITLE: 'STORMFALL ROYALE',
     SEASON_LABEL: 'CHAPTER 1 • SEASON 4',
