@@ -7,7 +7,7 @@
 - `render.yaml`: Render configuration.
 
 ## Deploy the server (Railway alternative)
-1. Upload this folder to a new GitHub repository (keep the `server` folder and `railway.json` at the repository root).
+1. Upload this folder to a new GitHub repository (keep the `server` folder, `package.json` and `railway.json` at the repository root).
 2. Open https://railway.com/new and deploy the GitHub repository.
 3. In Railway, create a public domain for the service.
 4. Test `https://YOUR-DOMAIN/health` — it should return JSON with `ok: true`.
@@ -17,12 +17,11 @@
 Railway may require a paid plan/usage credit. No hosting provider can be embedded in a ZIP and become a public server without deployment/account authorization.
 
 ## Alternative: Render
-Deploy the repo using the included `render.yaml`, with root directory `server`, build `npm install`, start `npm start`.
+Deploy the repo using the included `render.yaml`, with build `npm install`, start `npm start`.
 
 ## Local test
 Requires Node.js 18+:
 ```
-cd server
 npm install
 npm start
 ```
