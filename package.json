@@ -1,0 +1,21 @@
+{
+  "name": "stormfall-royale",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "server": "npm --prefix server start"
+  },
+  "dependencies": {
+    "@photonengine/fusion-web": "^3.0.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
