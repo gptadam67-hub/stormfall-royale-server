@@ -3256,11 +3256,18 @@ class StormfallApp {
           else console.info('[Stormfall Photon]', message);
         },
         onPlayersChanged: (photonPlayers) => {
-          const players = photonPlayers.map((player) => {
+          const players = photonPlayers.map((player, index) => {
             const pos = player.position || { x: 0, y: 0, z: 0 };
+            // Photon can deliver the spawn event before custom synced identity
+            // fields are populated. Never discard a real room member for that.
+            const isLocal = Boolean(player.hasAuthority);
+            const playerName = String(player.username || 'Stormfall Player');
+            const playerId = isLocal
+              ? String(this.selfId || player.playerId || this.network.playerId)
+              : String(player.playerId || playerName + '-' + index);
             return {
-              id: String(player.playerId || ''),
-              username: String(player.username || 'Stormfall Player'),
+              id: playerId,
+              username: playerName,
               x: Number(pos.x) || 0,
               y: Number(pos.y) || 0,
               z: Number(pos.z) || 0,
