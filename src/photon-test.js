@@ -1,5 +1,7 @@
 import { StormfallPhotonNetwork } from './photon-game-network.js';
 
+window.__stormfallPhotonModuleReady = true;
+
 const appIdInput = document.querySelector('#appId');
 const roomInput = document.querySelector('#room');
 const connectButton = document.querySelector('#connect');
