@@ -3730,10 +3730,10 @@ class StormfallApp {
       this._syncSelfWeaponVisual();
     } else if (evt === 'snapshot') {
       this.matchState = data.state;
-      this.aliveCount = data.aliveCount;
+      // Player characters come only from Photon presence. Ignore legacy server
+      // snapshots for players so AI/demo entries can never appear as opponents.
       this.storm = data.storm;
       this.supplyDrops = data.supplyDrops || [];
-      this.snapshotPlayers = data.players || [];
       this.world.updateStorm(data.storm);
       this.world.syncSupplyDrops(this.supplyDrops);
       if (data.state === 'bus' && data.busPos) {
@@ -3745,7 +3745,7 @@ class StormfallApp {
       } else {
         this.world.battleBus.visible = false;
       }
-      this._syncRemotePlayers(this.snapshotPlayers);
+      // Remote players are synchronized exclusively by onPlayersChanged from Photon.
     } else if (evt === 'self_inventory_sync') {
       this.inventory = data.inventory;
       this.activeSlot = data.activeSlot;
